@@ -37,7 +37,7 @@ A modern, visually stunning Snake game built with HTML5 Canvas and JavaScript fe
 
 ## 🚀 Live Demo
 
-[Play the game here](https://SrichaPandey.github.io/browser-snake-game/)
+[Play the game here](https://SrichaPandey.github.io/Browser-Snake-Game/)
 
 ## 🛠️ Technologies Used
 
@@ -110,7 +110,7 @@ A modern, visually stunning Snake game built with HTML5 Canvas and JavaScript fe
 
 1. Clone this repository:
 ```bash
-   git clone https://github.com/SrichaPandey/browser-snake-game.git
+   git clone https://github.com/SrichaPandey/Browser-Snake-Game.git
 ```
 
 2. Navigate to the project folder:
