@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Enhanced Snake Game</title>
+<style>
+  body { 
+    margin: 0; 
+    background: linear-gradient(135deg, #fff5e6 0%, #ffe6f0 50%, #e6f3ff 100%);
+    display: flex; 
+    flex-direction: column;
+    justify-content: center; 
+    align-items: center; 
+    min-height: 100vh;
+    font-family: 'Arial', sans-serif;
+    transition: background 0.5s;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  body.dark {
+    background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+  }
+  
+  /* Animated stars for dark mode */
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle 3s infinite;
+  }
+  
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+  
+  /* Shooting stars for dark mode */
+  .shooting-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.5);
+    animation: shoot 3s linear infinite;
+  }
+  
+  @keyframes shoot {
+    0% { transform: translateX(0) translateY(0); opacity: 1; }
+    100% { transform: translateX(-300px) translateY(300px); opacity: 0; }
+  }
+  
+  /* Floating geometric shapes for light mode */
+  .float-shape {
+    position: absolute;
+    opacity: 0.15;
+    animation: float 20s infinite ease-in-out;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-30px) rotate(90deg); }
+    50% { transform: translateY(-60px) rotate(180deg); }
+    75% { transform: translateY(-30px) rotate(270deg); }
+  }
+  
+  /* Galaxy effect for dark mode */
+  body.dark::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: 
+      radial-gradient(ellipse at 20% 30%, rgba(147, 51, 234, 0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 70%, rgba(59, 130, 246, 0.3) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(236, 72, 153, 0.2) 0%, transparent 50%);
+    pointer-events: none;
+    animation: galaxyPulse 8s infinite alternate;
+  }
+  
+  @keyframes galaxyPulse {
+    0% { opacity: 0.5; }
+    100% { opacity: 0.8; }
+  }
+  
+  /* Colorful orbs for light mode */
+  body:not(.dark)::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: 
+      radial-gradient(circle at 15% 20%, rgba(255, 182, 193, 0.3) 0%, transparent 30%),
+      radial-gradient(circle at 85% 80%, rgba(173, 216, 230, 0.3) 0%, transparent 30%),
+      radial-gradient(circle at 50% 50%, rgba(255, 228, 181, 0.3) 0%, transparent 40%);
+    pointer-events: none;
+    animation: orbFloat 15s infinite ease-in-out;
+  }
+  
+  @keyframes orbFloat {
+    0%, 100% { transform: scale(1) translate(0, 0); }
+    33% { transform: scale(1.1) translate(10px, -10px); }
+    66% { transform: scale(0.9) translate(-10px, 10px); }
+  }
+  
+  #gameContainer {
+    text-align: center;
+    width: 100%;
+    max-width: 900px;
+    padding: 20px;
+    position: relative;
+    z-index: 10;
+  }
+  
+  #themeToggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(0, 255, 136, 0.2);
+    border: 2px solid #00ff88;
+    color: #00ff88;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    transition: all 0.3s;
+  }
+  
+  #themeToggle:hover {
+    background: rgba(0, 255, 136, 0.3);
+    transform: scale(1.05);
+  }
+  
+  canvas { 
+    background: linear-gradient(135deg, #fef9f3 0%, #ffeef8 50%, #f0f8ff 100%);
+    border: 4px solid #00ff88;
+    box-shadow: 0 0 40px rgba(0, 255, 136, 0.4), 
+                inset 0 0 100px rgba(255, 255, 255, 0.3);
+    display: none;
+    width: 100%;
+    max-width: 800px;
+    height: auto;
+  }
+  
+  body.dark canvas {
+    background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0a 100%);
+    box-shadow: 0 0 50px rgba(0, 255, 136, 0.5), 
+                0 0 100px rgba(147, 51, 234, 0.3),
+                inset 0 0 100px rgba(59, 130, 246, 0.1);
+  }
+  
+  #menu {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    padding: 50px;
+    border-radius: 20px;
+    border: 3px solid #00ff88;
+    box-shadow: 0 0 50px rgba(0, 255, 136, 0.3),
+                0 10px 40px rgba(0, 0, 0, 0.1);
+    color: #000;
+  }
+  
+  body.dark #menu {
+    background: rgba(20, 20, 40, 0.85);
+    backdrop-filter: blur(15px);
+    color: #fff;
+    box-shadow: 0 0 60px rgba(0, 255, 136, 0.4),
+                0 0 100px rgba(147, 51, 234, 0.3);
+  }
+  
+  h1 {
+    color: #00ff88;
+    font-size: 56px;
+    margin: 0 0 30px 0;
+    text-shadow: 0 0 15px rgba(0, 255, 136, 0.6);
+  }
+  
+  .stats {
+    color: #333;
+    margin: 25px 0;
+    font-size: 20px;
+  }
+  
+  body.dark .stats {
+    color: #fff;
+  }
+  
+  .highscore {
+    color: #ff8c00;
+    font-size: 26px;
+    margin: 20px 0;
+    text-shadow: 0 0 10px rgba(255, 140, 0, 0.5);
+    font-weight: bold;
+  }
+  
+  .speedOptions {
+    margin: 30px 0;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+  
+  .speedBtn {
+    background: rgba(0, 255, 136, 0.1);
+    border: 2px solid #00ff88;
+    color: #00ff88;
+    padding: 15px 30px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: all 0.3s;
+    min-width: 150px;
+  }
+  
+  .speedBtn:hover {
+    background: rgba(0, 255, 136, 0.2);
+    transform: translateY(-2px);
+  }
+  
+  .speedBtn.selected {
+    background: #00ff88;
+    color: #000;
+    box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+  }
+  
+  .speedInfo {
+    font-size: 14px;
+    opacity: 0.8;
+    margin-top: 5px;
+  }
+  
+  button {
+    background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+    border: none;
+    color: #000;
+    padding: 18px 50px;
+    font-size: 22px;
+    font-weight: bold;
+    margin: 15px;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(0, 255, 136, 0.4);
+  }
+  
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 255, 136, 0.5);
+  }
+  
+  #gameInfo {
+    color: #000;
+    font-size: 20px;
+    margin-top: 20px;
+    display: none;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    padding: 15px;
+    border-radius: 10px;
+    border: 2px solid #00ff88;
+  }
+  
+  body.dark #gameInfo {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(10px);
+  }
+  
+  .foodLegend {
+    display: inline-block;
+    margin: 0 15px;
+    padding: 8px 15px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: 5px;
+  }
+  
+  .foodIcon {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+<button id="themeToggle" onclick="toggleTheme()">🌓 Toggle Theme</button>
+
+<!-- Stars for dark mode -->
+<div id="starsContainer"></div>
+
+<!-- Floating shapes for light mode -->
+<div id="shapesContainer"></div>
+
+<div id="gameContainer">
+  <div id="menu">
+    <h1>🐍 SNAKE GAME</h1>
+    <div class="highscore">🏆 High Score: <span id="highScore">0</span></div>
+    <div class="highscore">⏱️ Longest Time: <span id="highTime">0</span>s</div>
+    <div class="stats">🍎 Most Foods Eaten: <span id="highFoods">0</span></div>
+    
+    <div class="stats" style="margin-top: 30px; font-size: 22px;">⚡ Select Speed Level:</div>
+    <div class="speedOptions">
+      <button class="speedBtn selected" onclick="selectSpeed('low')">
+        🐢 Low Speed
+        <div class="speedInfo">Starts slow, gets faster</div>
+      </button>
+      <button class="speedBtn" onclick="selectSpeed('medium')">
+        🏃 Medium Speed
+        <div class="speedInfo">Balanced challenge</div>
+      </button>
+      <button class="speedBtn" onclick="selectSpeed('high')">
+        🚀 High Speed
+        <div class="speedInfo">Expert mode!</div>
+      </button>
+    </div>
+    
+    <button onclick="startGame()">▶️ PLAY</button>
+    <button onclick="window.close()">❌ EXIT</button>
+  </div>
+  
+  <canvas id="game" width="800" height="800"></canvas>
+  
+  <div id="gameInfo">
+    <div>
+      <span class="foodLegend"><span class="foodIcon" style="background: #ff4444;">🔴</span> Apple (+1, +10pts)</span>
+      <span class="foodLegend"><span class="foodIcon" style="background: #ffaa00;">🟠</span> Orange (+2, +25pts)</span>
+      <span class="foodLegend"><span class="foodIcon" style="background: #ff00ff;">🟣</span> Grape (+3, +50pts)</span>
+    </div>
+    <div style="margin-top: 10px;">
+      Score: <span id="score">0</span> | 
+      Foods: <span id="foodCount">0</span> | 
+      Time: <span id="time">0</span>s | 
+      Length: <span id="length">1</span> | 
+      Speed: <span id="speedDisplay">Normal</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const menu = document.getElementById("menu");
+const gameInfo = document.getElementById("gameInfo");
+
+let box = 20;
+let snake, direction, food, score, foodCount, gameTime, gameInterval, timeInterval, gameActive;
+let selectedSpeed = 'low';
+let currentGameSpeed = 150;
+let speedIncreaseInterval;
+
+// Speed configurations
+const speedConfigs = {
+  low: {
+    initial: 150,
+    speedIncreaseEvery: 15, // seconds
+    speedDecrease: 10, // ms decrease per interval
+    minSpeed: 60
+  },
+  medium: {
+    initial: 110,
+    speedIncreaseEvery: 12,
+    speedDecrease: 8,
+    minSpeed: 40
+  },
+  high: {
+    initial: 70,
+    speedIncreaseEvery: 10,
+    speedDecrease: 5,
+    minSpeed: 25
+  }
+};
+
+// Theme management
+let isDark = true;
+document.body.classList.add('dark');
+
+function createStars() {
+  const container = document.getElementById('starsContainer');
+  container.innerHTML = '';
+  
+  // Create regular stars
+  for (let i = 0; i < 200; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.animationDelay = Math.random() * 3 + 's';
+    star.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    container.appendChild(star);
+  }
+  
+  // Create shooting stars
+  for (let i = 0; i < 5; i++) {
+    const shootingStar = document.createElement('div');
+    shootingStar.className = 'shooting-star';
+    shootingStar.style.left = Math.random() * 100 + '%';
+    shootingStar.style.top = Math.random() * 50 + '%';
+    shootingStar.style.animationDelay = Math.random() * 5 + 's';
+    shootingStar.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    container.appendChild(shootingStar);
+  }
+}
+
+function createFloatingShapes() {
+  const container = document.getElementById('shapesContainer');
+  container.innerHTML = '';
+  
+  const shapes = ['🌸', '🦋', '✨', '🌺', '🍃', '💫', '🌈', '☀️', '🌙', '⭐'];
+  
+  for (let i = 0; i < 15; i++) {
+    const shape = document.createElement('div');
+    shape.className = 'float-shape';
+    shape.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+    shape.style.left = Math.random() * 100 + '%';
+    shape.style.top = Math.random() * 100 + '%';
+    shape.style.fontSize = (Math.random() * 30 + 20) + 'px';
+    shape.style.animationDelay = Math.random() * 5 + 's';
+    shape.style.animationDuration = (Math.random() * 10 + 15) + 's';
+    container.appendChild(shape);
+  }
+}
+
+function toggleTheme() {
+  isDark = !isDark;
+  if (isDark) {
+    document.body.classList.add('dark');
+    createStars();
+    document.getElementById('shapesContainer').style.display = 'none';
+    document.getElementById('starsContainer').style.display = 'block';
+  } else {
+    document.body.classList.remove('dark');
+    createFloatingShapes();
+    document.getElementById('starsContainer').style.display = 'none';
+    document.getElementById('shapesContainer').style.display = 'block';
+  }
+}
+
+// Initialize with stars for dark mode
+createStars();
+
+function selectSpeed(speed) {
+  selectedSpeed = speed;
+  document.querySelectorAll('.speedBtn').forEach(btn => {
+    btn.classList.remove('selected');
+  });
+  event.target.closest('.speedBtn').classList.add('selected');
+}
+
+const foodTypes = [
+  { color: "#ff4444", points: 10, growth: 1, emoji: "🍎" },
+  { color: "#ffaa00", points: 25, growth: 2, emoji: "🍊" },
+  { color: "#ff00ff", points: 50, growth: 3, emoji: "🍇" }
+];
+
+// Load high scores
+let highScore = parseInt(localStorage.getItem('snakeHighScore') || '0');
+let highTime = parseInt(localStorage.getItem('snakeHighTime') || '0');
+let highFoods = parseInt(localStorage.getItem('snakeHighFoods') || '0');
+
+updateHighScores();
+
+function updateHighScores() {
+  document.getElementById('highScore').textContent = highScore;
+  document.getElementById('highTime').textContent = highTime;
+  document.getElementById('highFoods').textContent = highFoods;
+}
+
+function startGame() {
+  menu.style.display = "none";
+  canvas.style.display = "block";
+  gameInfo.style.display = "block";
+  
+  snake = [{ x: 400, y: 400 }];
+  direction = "RIGHT";
+  score = 0;
+  foodCount = 0;
+  gameTime = 0;
+  gameActive = true;
+  
+  // Set initial speed based on selection
+  const config = speedConfigs[selectedSpeed];
+  currentGameSpeed = config.initial;
+  
+  spawnFood();
+  updateStats();
+  updateSpeedDisplay();
+  
+  document.addEventListener("keydown", handleKeyPress);
+  
+  if (gameInterval) clearInterval(gameInterval);
+  if (timeInterval) clearInterval(timeInterval);
+  if (speedIncreaseInterval) clearInterval(speedIncreaseInterval);
+  
+  gameInterval = setInterval(gameLoop, currentGameSpeed);
+  
+  timeInterval = setInterval(() => {
+    if (gameActive) {
+      gameTime++;
+      document.getElementById('time').textContent = gameTime;
+    }
+  }, 1000);
+  
+  // Gradually increase speed over time
+  speedIncreaseInterval = setInterval(() => {
+    if (gameActive) {
+      const config = speedConfigs[selectedSpeed];
+      if (currentGameSpeed > config.minSpeed) {
+        currentGameSpeed -= config.speedDecrease;
+        if (currentGameSpeed < config.minSpeed) {
+          currentGameSpeed = config.minSpeed;
+        }
+        
+        // Restart game loop with new speed
+        clearInterval(gameInterval);
+        gameInterval = setInterval(gameLoop, currentGameSpeed);
+        updateSpeedDisplay();
+      }
+    }
+  }, speedConfigs[selectedSpeed].speedIncreaseEvery * 1000);
+}
+
+function updateSpeedDisplay() {
+  const speedPercent = Math.round((1 - (currentGameSpeed - speedConfigs[selectedSpeed].minSpeed) / 
+                        (speedConfigs[selectedSpeed].initial - speedConfigs[selectedSpeed].minSpeed)) * 100);
+  document.getElementById('speedDisplay').textContent = `${speedPercent}% ⚡`;
+}
+
+function handleKeyPress(e) {
+  if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+  if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+  if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+  if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+}
+
+function spawnFood() {
+  const type = foodTypes[Math.floor(Math.random() * foodTypes.length)];
+  const gridSize = canvas.width / box;
+  food = {
+    x: Math.floor(Math.random() * gridSize) * box,
+    y: Math.floor(Math.random() * gridSize) * box,
+    type: type
+  };
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('foodCount').textContent = foodCount;
+  document.getElementById('length').textContent = snake.length;
+}
+
+function gameLoop() {
+  // Clear canvas with theme-appropriate gradient
+  if (isDark) {
+    const gradient = ctx.createRadialGradient(400, 400, 50, 400, 400, 600);
+    gradient.addColorStop(0, '#1a1a2e');
+    gradient.addColorStop(1, '#0a0a0a');
+    ctx.fillStyle = gradient;
+  } else {
+    const gradient = ctx.createLinearGradient(0, 0, 800, 800);
+    gradient.addColorStop(0, '#fef9f3');
+    gradient.addColorStop(0.5, '#ffeef8');
+    gradient.addColorStop(1, '#f0f8ff');
+    ctx.fillStyle = gradient;
+  }
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  // Add subtle grid effect
+  ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.03)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 800; i += 20) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 800);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(800, i);
+    ctx.stroke();
+  }
+  
+  // Draw snake with glow effect
+  snake.forEach((segment, index) => {
+    if (index === 0) {
+      // Head with stronger glow
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#00ff88';
+      ctx.fillStyle = '#00ff88';
+    } else {
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = '#00cc6a';
+      ctx.fillStyle = '#00cc6a';
+    }
+    ctx.fillRect(segment.x, segment.y, box, box);
+    
+    // Border
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = isDark ? '#000' : '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(segment.x, segment.y, box, box);
+  });
+  
+  // Draw food with glow
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = food.type.color;
+  ctx.fillStyle = food.type.color;
+  ctx.beginPath();
+  ctx.arc(food.x + box/2, food.y + box/2, box/2 - 2, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Reset shadow
+  ctx.shadowBlur = 0;
+  
+  // Draw food emoji
+  ctx.font = "16px Arial";
+  ctx.fillText(food.type.emoji, food.x + 2, food.y + 16);
+  
+  let head = { ...snake[0] };
+  
+  if (direction === "UP") head.y -= box;
+  if (direction === "DOWN") head.y += box;
+  if (direction === "LEFT") head.x -= box;
+  if (direction === "RIGHT") head.x += box;
+  
+  // Check collision with walls or self
+  if (
+    head.x < 0 || head.x >= canvas.width ||
+    head.y < 0 || head.y >= canvas.height ||
+    snake.some(s => s.x === head.x && s.y === head.y)
+  ) {
+    endGame();
+    return;
+  }
+  
+  // Add new head - FIXED: Only one unshift!
+  snake.unshift(head);
+  
+  // Check if food is eaten
+  if (head.x === food.x && head.y === food.y) {
+    score += food.type.points;
+    foodCount++;
+    
+    // Add growth segments - FIXED: Start from 0 to add correct number of segments
+    for (let i = 0; i < food.type.growth - 1; i++) {
+      snake.push({ ...snake[snake.length - 1] });
+    }
+    
+    spawnFood();
+    updateStats();
+  } else {
+    // Remove tail if no food eaten
+    snake.pop();
+  }
+}
+
+function endGame() {
+  gameActive = false;
+  clearInterval(gameInterval);
+  clearInterval(timeInterval);
+  clearInterval(speedIncreaseInterval);
+  document.removeEventListener("keydown", handleKeyPress);
+  
+  // Update high scores
+  let newRecord = false;
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem('snakeHighScore', highScore);
+    newRecord = true;
+  }
+  if (gameTime > highTime) {
+    highTime = gameTime;
+    localStorage.setItem('snakeHighTime', highTime);
+    newRecord = true;
+  }
+  if (foodCount > highFoods) {
+    highFoods = foodCount;
+    localStorage.setItem('snakeHighFoods', highFoods);
+    newRecord = true;
+  }
+  
+  updateHighScores();
+  
+  const speedNames = { low: 'Low', medium: 'Medium', high: 'High' };
+  let message = "💀 GAME OVER!\n\n";
+  message += `Speed Level: ${speedNames[selectedSpeed]}\n`;
+  message += `Final Score: ${score}\n`;
+  message += `Foods Eaten: ${foodCount}\n`;
+  message += `Time Survived: ${gameTime}s\n`;
+  message += `Snake Length: ${snake.length}\n`;
+  if (newRecord) message += "\n🎉 NEW RECORD!";
+  
+  alert(message);
+  
+  canvas.style.display = "none";
+  gameInfo.style.display = "none";
+  menu.style.display = "block";
+}
+</script>
+</body>
+</html>
